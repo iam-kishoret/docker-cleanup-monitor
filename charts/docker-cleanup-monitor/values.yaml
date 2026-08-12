@@ -1,0 +1,87 @@
+# =============================================================================
+# docker-cleanup-monitor - values.yaml
+# This is the ONLY file you should edit for day-to-day config changes.
+# Every manifest in templates/ reads from here - nothing is hardcoded
+# downstream. Override per-environment with -f values-prod.yaml or --set.
+# =============================================================================
+
+namespace:
+  create: true
+  name: docker-cleanup
+
+image:
+  repository: <YOUR_REGISTRY>/docker-cleanup-monitor   # e.g. ghcr.io/yourorg/docker-cleanup-monitor
+  tag: "2.0"
+  pullPolicy: IfNotPresent
+
+# Node targeting - the DaemonSet only schedules on nodes carrying this label:
+#   kubectl label node <NODE_NAME> docker-cleanup/enabled=true
+# This is intentional: you opt nodes in rather than running on every node
+# by default.
+nodeSelector:
+  docker-cleanup/enabled: "true"
+
+# Set to true only if control-plane nodes should also be cleaned.
+tolerateControlPlane: false
+
+priorityClassName: system-node-critical
+terminationGracePeriodSeconds: 30
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 256Mi
+
+# -----------------------------------------------------------------------------
+# Application configuration (rendered into a ConfigMap)
+# -----------------------------------------------------------------------------
+config:
+  dockerPath: /var/lib/docker
+  threshold: 80              # percent disk usage that triggers a prune
+  checkIntervalSeconds: 300
+  logDir: /var/log/docker-cleanup
+  maxLogSizeKb: 10240         # rotate cleanup/audit logs above this size
+  maxConsecutiveFailures: 3   # send an alert email after this many failed cycles
+  dryRun: true                # ALWAYS start a new environment with true
+
+  pruning:
+    images: true
+    containers: true
+    networks: true
+    volumes: false            # deletes volume data - leave false unless certain
+    force: true
+    buildCache: true
+
+# -----------------------------------------------------------------------------
+# Email notifications
+# -----------------------------------------------------------------------------
+email:
+  enabled: true
+  to: "admin@example.com"
+  from: "docker-cleanup@yourcluster.local"
+  smtp:
+    host: "smtp.gmail.com"
+    port: 587
+    tls: "on"
+    # user/pass are NOT set here - see secret.existingSecretName below.
+    # Never put real credentials in this file if it's going to git.
+
+# -----------------------------------------------------------------------------
+# Secret handling
+# -----------------------------------------------------------------------------
+# Recommended: create the secret out-of-band and reference it here, so no
+# credential ever touches values.yaml or git history:
+#   kubectl create secret generic docker-cleanup-smtp -n docker-cleanup \
+#     --from-literal=SMTP_USER=you@gmail.com \
+#     --from-literal=SMTP_PASS='your-app-password'
+secret:
+  # If set, the chart references this pre-existing secret and creates nothing.
+  existingSecretName: ""
+  # Only used if existingSecretName is empty AND you explicitly opt in.
+  # Intended for local/dev only - do not commit real values here.
+  create: false
+  smtpUser: ""
+  smtpPass: ""

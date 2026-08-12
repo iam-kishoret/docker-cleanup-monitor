@@ -1,0 +1,13 @@
+apiVersion: v2
+name: docker-cleanup-monitor
+description: DaemonSet that monitors Docker disk usage on dockerd nodes and prunes when a threshold is exceeded, with email reporting and an audit trail.
+type: application
+version: 1.0.0
+appVersion: "2.0"
+keywords:
+  - docker
+  - cleanup
+  - daemonset
+  - disk-pressure
+maintainers:
+  - name: platform-team

@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "docker-cleanup-monitor.name" . }}
+  namespace: {{ include "docker-cleanup-monitor.namespace" . }}
+  labels:
+    {{- include "docker-cleanup-monitor.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ include "docker-cleanup-monitor.name" . }}
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+  template:
+    metadata:
+      labels:
+        app: {{ include "docker-cleanup-monitor.name" . }}
+    spec:
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+
+      {{- if .Values.tolerateControlPlane }}
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+      {{- end }}
+
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      priorityClassName: {{ .Values.priorityClassName }}
+
+      containers:
+        - name: docker-cleanup
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+
+          envFrom:
+            - configMapRef:
+                name: {{ include "docker-cleanup-monitor.name" . }}-config
+            - secretRef:
+                name: {{ include "docker-cleanup-monitor.secretName" . }}
+                optional: true
+
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+
+          securityContext:
+            privileged: true
+            runAsUser: 0
+
+          volumeMounts:
+            - name: docker-socket
+              mountPath: /var/run/docker.sock
+            - name: docker-data
+              mountPath: {{ .Values.config.dockerPath }}
+              readOnly: false
+            - name: cleanup-logs
+              mountPath: {{ .Values.config.logDir }}
+
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+
+          livenessProbe:
+            exec:
+              command: ["pgrep", "-f", "cleanup.sh"]
+            initialDelaySeconds: 15
+            periodSeconds: 60
+            failureThreshold: 3
+
+      volumes:
+        - name: docker-socket
+          hostPath:
+            path: /var/run/docker.sock
+            type: Socket
+        - name: docker-data
+          hostPath:
+            path: {{ .Values.config.dockerPath }}
+            type: Directory
+        - name: cleanup-logs
+          hostPath:
+            path: {{ .Values.config.logDir }}
+            type: DirectoryOrCreate

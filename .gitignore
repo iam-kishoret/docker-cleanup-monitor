@@ -1,0 +1,11 @@
+# Local Helm value overrides that may contain secrets - never commit these
+values-*.yaml
+!charts/**/values.yaml
+*.secret.yaml
+
+# OS / editor noise
+.DS_Store
+*.swp
+
+# Helm packaging output
+*.tgz

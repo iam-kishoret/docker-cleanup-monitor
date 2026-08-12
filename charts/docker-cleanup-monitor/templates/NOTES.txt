@@ -1,0 +1,14 @@
+docker-cleanup-monitor deployed to namespace: {{ include "docker-cleanup-monitor.namespace" . }}
+
+Nodes must be labeled to receive this DaemonSet:
+  kubectl label node <NODE_NAME> docker-cleanup/enabled=true
+
+Check status:
+  kubectl -n {{ include "docker-cleanup-monitor.namespace" . }} get pods -o wide
+  kubectl -n {{ include "docker-cleanup-monitor.namespace" . }} logs -f -l app={{ include "docker-cleanup-monitor.name" . }}
+
+Current config.dryRun value: {{ .Values.config.dryRun }}
+{{- if eq (.Values.config.dryRun | toString) "true" }}
+NOTE: dryRun is currently true - no cleanup will actually run. Flip
+config.dryRun to false in values.yaml once you've verified the logs.
+{{- end }}

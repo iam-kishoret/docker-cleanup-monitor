@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "docker-cleanup-monitor.name" . }}-config
+  namespace: {{ include "docker-cleanup-monitor.namespace" . }}
+  labels:
+    {{- include "docker-cleanup-monitor.labels" . | nindent 4 }}
+data:
+  DOCKER_PATH: {{ .Values.config.dockerPath | quote }}
+  THRESHOLD: {{ .Values.config.threshold | quote }}
+  CHECK_INTERVAL: {{ .Values.config.checkIntervalSeconds | quote }}
+  LOG_DIR: {{ .Values.config.logDir | quote }}
+  MAX_LOG_SIZE_KB: {{ .Values.config.maxLogSizeKb | quote }}
+  MAX_CONSECUTIVE_FAILURES: {{ .Values.config.maxConsecutiveFailures | quote }}
+  DRY_RUN: {{ .Values.config.dryRun | quote }}
+
+  ENABLE_EMAIL: {{ .Values.email.enabled | quote }}
+  EMAIL_TO: {{ .Values.email.to | quote }}
+  EMAIL_FROM: {{ .Values.email.from | quote }}
+  SMTP_HOST: {{ .Values.email.smtp.host | quote }}
+  SMTP_PORT: {{ .Values.email.smtp.port | quote }}
+  SMTP_TLS: {{ .Values.email.smtp.tls | quote }}
+
+  PRUNE_IMAGES: {{ .Values.config.pruning.images | quote }}
+  PRUNE_CONTAINERS: {{ .Values.config.pruning.containers | quote }}
+  PRUNE_NETWORKS: {{ .Values.config.pruning.networks | quote }}
+  PRUNE_VOLUMES: {{ .Values.config.pruning.volumes | quote }}
+  PRUNE_FORCE: {{ .Values.config.pruning.force | quote }}
+  PRUNE_BUILD_CACHE: {{ .Values.config.pruning.buildCache | quote }}
